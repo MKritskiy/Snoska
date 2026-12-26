@@ -14,6 +14,9 @@ async function run(){
   fs.cpSync(source,stage,{recursive:true});
   const manifest=JSON.parse(fs.readFileSync(path.join(installed,'manifest.json')));
   const desired=manifest.version;
+  const worker=manifest.background.service_worker;
+  // The earlier release registered the background script directly.
+  manifest.background.service_worker='background.js';
   manifest.version='0.0.1';
   fs.writeFileSync(path.join(installed,'manifest.json'),JSON.stringify(manifest));
   const b=await chromium.launchPersistentContext('',{executablePath:process.env.CHROME_BIN,headless:true,
@@ -40,7 +43,8 @@ async function run(){
     const reloaded=b.waitForEvent('serviceworker',{timeout:20000});
     await w.evaluate(k=>chrome.alarms.create(k,{when:Date.now()+1000}),key);
     const next=await reloaded;
-    assert.equal(next.url(),w.url());
+    assert.equal(new URL(next.url()).host,new URL(w.url()).host);
+    assert.equal(new URL(next.url()).pathname,'/'+worker);
     assert.equal(await next.evaluate(()=>chrome.runtime.getManifest().version),desired);
     assert.equal(await next.evaluate(async()=>(await chrome.storage.local.get('beforeUpdate')).beforeUpdate),42);
     const status=await next.evaluate(()=>Account.status());

@@ -1,5 +1,5 @@
 """Build the extension using Python 3.10+ and local inputs only."""
-import argparse, json, os, re, shutil, tempfile, zipfile
+import argparse, hashlib, json, os, re, shutil, tempfile, zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -42,7 +42,7 @@ def origin_for(override=None,store=False,env_file=root/'.env'):
             raise ValueError('Store builds need a real HTTPS domain in SNOSKA_API_URL')
     return url.scheme+'://'+url.netloc.lower()
 
-def manifest(ff,store=False):
+def manifest(ff,store=False,*,origin=''):
     sizes=[16,24,32,48,64,96,128,256]
     icons={str(n):f'icons/{n}.png' for n in sizes}
     m={
@@ -63,7 +63,10 @@ def manifest(ff,store=False):
         if not store:scripts.append('dev-reload.js')
         m['background']={'scripts':scripts}
     else:
-        m.update(minimum_chrome_version='123',background={'service_worker':'background.js'})
+        # Chrome can keep the old worker across restarts of an unpacked extension.
+        # A new entry URL makes it load the matching configuration before accessing sessions.
+        endpoint=hashlib.sha256(origin.encode()).hexdigest()[:12]
+        m.update(minimum_chrome_version='123',background={'service_worker':f'start-{version}-{endpoint}.js'})
     return m
 
 def main():
@@ -104,7 +107,10 @@ def main():
             write('dev-reload.js',(root/'scripts/dev-reload.js').read_text('utf-8'))
             if name=='chrome':background+="\nimportScripts('dev-reload.js');\n"
         write('background.js',background)
-        write('manifest.json',json.dumps(manifest(name=='firefox',args.store),ensure_ascii=False,indent=2))
+        meta=manifest(name=='firefox',args.store,origin=origin)
+        if name=='chrome':
+            write(meta['background']['service_worker'],"importScripts('background.js');\n")
+        write('manifest.json',json.dumps(meta,ensure_ascii=False,indent=2))
         write('style.js','globalThis.SnoskaStyle='+json.dumps((src/'card.css').read_text('utf-8'))+';')
         write('config.js','globalThis.SnoskaAPI='+json.dumps(origin)+';')
         # Last file is the readiness marker used by the local directory watcher.

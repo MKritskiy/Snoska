@@ -23,6 +23,13 @@ class Builds(unittest.TestCase):
             with self.subTest(origin=origin),self.assertRaises(ValueError):
                 build.origin_for(origin,store=True)
 
+    def test_chrome_worker_changes_with_server(self):
+        local=build.manifest(False,origin=LOCAL)['background']['service_worker']
+        public=build.manifest(False,origin='https://sync.snoska.ru')['background']['service_worker']
+        self.assertNotEqual(local,public)
+        self.assertIn(build.version,public)
+        self.assertEqual(public,build.manifest(False,origin='https://sync.snoska.ru')['background']['service_worker'])
+
     def test_manifest(self):
         for ff in [True,False]:
             m=build.manifest(ff,store=True)
