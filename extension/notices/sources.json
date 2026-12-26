@@ -1,0 +1,86 @@
+[
+  {
+    "name": "Russian Wiktionary",
+    "url": "https://dumps.wikimedia.org/ruwiktionary/20261201/ruwiktionary-20261201-pages-articles.xml.bz2",
+    "file": "ruwiki.bz2",
+    "license": "CC BY-SA 4.0",
+    "sha256": "b855c73787b22933ab9bb2839d2721874bcdd2f145e099fdd03bdc6d354a5760"
+  },
+  {
+    "name": "Dahl",
+    "url": "https://raw.githubusercontent.com/stolyarchukav/dal-dictionary/master/daldic-utils/src/main/resources/daldic-dump.sql",
+    "file": "dal.sql",
+    "license": "Historical text, V. I. Dahl",
+    "sha256": "027904851aaa9df946cc95d710ee8b3c79f221809307ecd793e96564c0126bde"
+  },
+  {
+    "name": "Bergamot",
+    "url": "https://registry.npmjs.org/@browsermt/bergamot-translator/-/bergamot-translator-0.4.9.tgz",
+    "file": "npm-berga.tgz",
+    "license": "MPL 2.0",
+    "sha256": "9011be93222d839d7448ffdf00549d53ce8f541fd782ffc79779d1756397c41f"
+  },
+  {
+    "name": "FreeDict eng-rus",
+    "url": "https://download.freedict.org/dictionaries/eng-rus/2026.12.07/freedict-eng-rus-2026.12.07.src.tar.xz",
+    "file": "eng-rus.tar.xz",
+    "license": "CC BY-SA 4.0",
+    "sha256": "6cabf613395053f8031faaf0710beca5b295ec890388394bea7a0f34c2e7b7f9"
+  },
+  {
+    "name": "FreeDict rus-eng",
+    "url": "https://download.freedict.org/dictionaries/rus-eng/2026.12.07/freedict-rus-eng-2026.12.07.src.tar.xz",
+    "file": "rus-eng.tar.xz",
+    "license": "CC BY-SA 4.0",
+    "sha256": "dafc198fd3ae898acccb159371b1764be3a0e770bfff4d71531b14dac7041d9c"
+  },
+  {
+    "name": "Mozilla Translations lex.50.50.ruen.s2t.bin",
+    "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/20260901210100--fd808a7b-0081-427d-83a5-7043bdd97a87--215ca362-0436-495d-b89d-542187b696cb.bin",
+    "file": "models/ruen/lex.bin",
+    "license": "MPL 2.0",
+    "sha256": "c944e753f298bbdf6506388de7257fb48cbd12c83e2807e2c284fc323771895b"
+  },
+  {
+    "name": "Mozilla Translations model.ruen.intgemm.alphas.bin",
+    "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/20260901210056--9781ee2a-d15e-4fe8-893d-687193373fff--37b65106-c6cd-4ed2-a28e-3acd72725429.bin",
+    "file": "models/ruen/model.bin",
+    "license": "MPL 2.0",
+    "sha256": "aa0efa194b3dbd2da129ba0b8db8ef139126cb0914e57072f62061294746f1e2"
+  },
+  {
+    "name": "Mozilla Translations vocab.ruen.spm",
+    "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/20260901210058--222363ca-4a98-48a9-9162-65acdffc2572--ba370dc8-709d-42cd-b68c-83b912bd3e38.spm",
+    "file": "models/ruen/vocab.bin",
+    "license": "MPL 2.0",
+    "sha256": "de8af5f87e231ee4016cec4bb482e6b584cb1ca34dcb624fc7b8398f25bb35df"
+  },
+  {
+    "name": "Mozilla Translations lex.50.50.enru.s2t.bin",
+    "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/e88cc45c-0e0b-45d3-a957-8d1ba3a9b5aa.bin",
+    "file": "models/enru/lex.bin",
+    "license": "MPL 2.0",
+    "sha256": "4d91839726b960e70b6d05c53d0cffd16262832b1c0e1ea99d66f412dcc6a239"
+  },
+  {
+    "name": "Mozilla Translations vocab.enru.spm",
+    "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/568807dd-9620-4c4d-a0b5-d651d64c0ab0.spm",
+    "file": "models/enru/vocab.bin",
+    "license": "MPL 2.0",
+    "sha256": "56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258"
+  },
+  {
+    "name": "Mozilla Translations model.enru.intgemm.alphas.bin",
+    "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/db6b48bb-b563-4ea1-bbf4-b033fa9cc482.bin",
+    "file": "models/enru/model.bin",
+    "license": "MPL 2.0",
+    "sha256": "184cb5cda528eeefc0f75f5d0035d787b71d74af135e3c5608d01ae02ecfb920"
+  },
+  {
+    "name": "Ushakov StarDict 2.4.2-8.mga10",
+    "url": "https://ftp.fau.de/mageia/distrib/10/SRPMS/core/release/stardict-ushakov-rus-rus-2.4.2-8.mga10.src.rpm",
+    "file": "stardict-ushakov-rus-rus-2.4.2-8.mga10.src.rpm",
+    "license": "GPL-2.0-or-later",
+    "sha256": "9a606982dfdcfd99f6a963d70f8cef893782e962ff537c5a129f032fa34da467"
+  }
+]
