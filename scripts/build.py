@@ -32,9 +32,14 @@ def origin_for(override=None,store=False,env_file=root/'.env'):
         or url.path not in ('','/') or not re.fullmatch(r'[a-zA-Z0-9.-]+(?::\d+)?',url.netloc)
         or url.port==0 or not (url.scheme=='https' or (url.scheme=='http' and local))):
         raise ValueError('Only an HTTPS origin or HTTP loopback address is accepted')
-    if store and (local or '.' not in url.hostname or url.hostname.endswith(('.local','.localhost','.invalid')) or
-                  url.hostname.endswith(('example.org','example.com','example.net'))):
-        raise ValueError('Store builds need a real HTTPS domain in SNOSKA_API_URL')
+    if store:
+        host=url.hostname
+        reserved=('example.org','example.com','example.net')
+        if (local or '.' not in host or len(host)>253 or host.rsplit('.',1)[1].isdigit()
+            or host.endswith(('.local','.localhost','.invalid','.test','.example','.internal'))
+            or any(host==d or host.endswith('.'+d) for d in reserved)
+            or not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?',part) for part in host.split('.'))):
+            raise ValueError('Store builds need a real HTTPS domain in SNOSKA_API_URL')
     return url.scheme+'://'+url.netloc.lower()
 
 def manifest(ff,store=False):

@@ -17,7 +17,8 @@ class Builds(unittest.TestCase):
             self.assertEqual(build.origin_for(LOCAL,env_file=f),LOCAL)
 
     def test_store_rejects_bad_endpoint(self):
-        for origin in [LOCAL,'https://localhost','https://sync.example.org','http://snoska.ru',
+        self.assertEqual(build.origin_for('https://sync.snoska.ru',store=True),'https://sync.snoska.ru')
+        for origin in ['https://127.0.0.2','https://snoska.test','https://bad-.name',LOCAL,'https://localhost','https://sync.example.org','http://snoska.ru',
                        'https://a@b.ru','https://a.ru/?token=private','https://a.ru/path']:
             with self.subTest(origin=origin),self.assertRaises(ValueError):
                 build.origin_for(origin,store=True)
