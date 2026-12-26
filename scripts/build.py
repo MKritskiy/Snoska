@@ -1,15 +1,49 @@
-"""Build from the bundled data with Python 3.10+ and no package manager."""
-import argparse, json, shutil, zipfile
+"""Build the extension using Python 3.10+ and local inputs only."""
+import argparse, json, os, re, shutil, tempfile, zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
+
 root=Path(__file__).resolve().parents[1]
 src=root/'extension'
-def manifest(ff):
-    icons={str(n):f'icons/{n}.png' for n in (16,32,48,128)}
+version=(root/'VERSION').read_text('utf-8').strip()
+if not re.fullmatch(r'(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)',version) or max(map(int,version.split('.')))>65535:
+    raise ValueError('VERSION must contain three numbers from 0 to 65535')
+
+def public_settings(file):
+    # Only public values are allowed into a browser build. Never evaluate shell syntax.
+    values={}
+    if file.exists():
+        for line in file.read_text('utf-8-sig').splitlines():
+            key,sep,value=line.partition('=')
+            if sep and key.strip() in ('SNOSKA_API_URL','SNOSKA_PORT','SNOSKA_DOMAIN'):
+                values[key.strip()]=value.strip().strip('"\'')
+    return values
+
+def origin_for(override=None,store=False,env_file=root/'.env'):
+    file=public_settings(env_file)
+    def get(k):return os.getenv(k) or file.get(k,'')
+    origin=override or get('SNOSKA_API_URL')
+    if not origin:
+        domain=get('SNOSKA_DOMAIN')
+        origin='https://'+domain if domain else 'http://127.0.0.1:'+(get('SNOSKA_PORT') or '8787')
+    url=urlsplit(origin)
+    local=url.hostname in ('localhost','127.0.0.1')
+    if (not url.hostname or url.username is not None or url.password is not None or url.query or url.fragment
+        or url.path not in ('','/') or not re.fullmatch(r'[a-zA-Z0-9.-]+(?::\d+)?',url.netloc)
+        or url.port==0 or not (url.scheme=='https' or (url.scheme=='http' and local))):
+        raise ValueError('Only an HTTPS origin or HTTP loopback address is accepted')
+    if store and (local or '.' not in url.hostname or url.hostname.endswith(('.local','.localhost','.invalid')) or
+                  url.hostname.endswith(('example.org','example.com','example.net'))):
+        raise ValueError('Store builds need a real HTTPS domain in SNOSKA_API_URL')
+    return url.scheme+'://'+url.netloc.lower()
+
+def manifest(ff,store=False):
+    sizes=[16,24,32,48,64,96,128,256]
+    icons={str(n):f'icons/{n}.png' for n in sizes}
     m={
-      'manifest_version':3,'name':'Сноска','version':'0.2.0',
+      'manifest_version':3,'name':'Сноска','version':version,
       'description':'Толкования, переводы и карточки для чтения на русском и английском. Нажмите Shift над словом или откройте контекстное меню.',
-      'icons':icons, 'action':{'default_title':'Сноска · Мой словарь','default_icon':icons},
+      'icons':icons,'action':{'default_title':'Сноска · Мой словарь','default_icon':icons},
       'permissions':['storage','unlimitedStorage','alarms']+(['menus'] if ff else ['contextMenus','offscreen']),
       'optional_host_permissions':['https://ru.wikipedia.org/*','https://en.wikipedia.org/*'],
       'options_ui':{'page':'library.html','open_in_tab':True},
@@ -20,7 +54,9 @@ def manifest(ff):
     if ff:
         m['browser_specific_settings']={'gecko':{'id':'snoska@local.reader','strict_min_version':'140.0',
           'data_collection_permissions':{'required':['none'],'optional':['websiteContent','searchTerms','authenticationInfo','technicalAndInteraction','personallyIdentifyingInfo']}}}
-        m['background']={'scripts':['lookup.js','records.js','storage.js','config.js','account.js','translator.js','background.js']}
+        scripts=['lookup.js','records.js','storage.js','config.js','account.js','translator.js','background.js']
+        if not store:scripts.append('dev-reload.js')
+        m['background']={'scripts':scripts}
     else:
         m.update(minimum_chrome_version='123',background={'service_worker':'background.js'})
     return m
@@ -28,35 +64,57 @@ def manifest(ff):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--fast',action='store_true',help='Skip archives')
-    parser.add_argument('--api-url',default='http://127.0.0.1:8787',help='Set the account service origin at build time')
+    parser.add_argument('--store',action='store_true',help='Build packages for Chrome Web Store and Firefox Add-ons')
+    parser.add_argument('--api-url',help='Override SNOSKA_API_URL')
     args=parser.parse_args()
-    u=urlsplit(args.api_url)
-    if not u.hostname or u.username!=None or u.password!=None or u.query or u.fragment or u.path not in ('','/') or (
-        u.scheme!='https' and not (u.scheme=='http' and u.hostname in ('localhost','127.0.0.1'))):
-        parser.error('Use an HTTPS origin or an HTTP loopback address')
-    origin=u.scheme+'://'+u.netloc
+    try:origin=origin_for(args.api_url,args.store)
+    except ValueError as exc:parser.error(str(exc))
+    base=root/'dist'
+    if args.store:base/='store'
     for name in ['chrome','firefox']:
-        out=root/'dist'/name
+        out=base/name
         out.mkdir(exist_ok=True,parents=True)
         files=[]
-        for path in src.rglob('*'):
-            if not path.is_file() or path.name=='card.css':continue
+        def write(path,content):
+            dest=out/path
+            dest.write_text(content,encoding='utf-8',newline='\n')
+            files.append(dest)
+        for path in sorted(src.rglob('*')):
+            if not path.is_file() or path.name in ('card.css','background.js') or path.name.startswith('.'):continue
             if name=='firefox' and path.name in ['engine.html','offscreen.js']:continue
+            if path.name=='translator-worker.js':
+                # The browser already has a WorkerGlobalScope. Omit the upstream Node-specific eval shim.
+                worker=path.read_text('utf-8')
+                start=worker.index('/**\n * node.js compatibility:')
+                end=worker.index('class YAML {',start)
+                write('engine/translator-worker.js',worker[:start]+'// Snoska: native browser worker, MPL-2.0.\n'+worker[end:])
+                continue
             dest=out/path.relative_to(src)
             dest.parent.mkdir(exist_ok=True,parents=True)
             if not dest.exists() or dest.stat().st_mtime_ns!=path.stat().st_mtime_ns or dest.stat().st_size!=path.stat().st_size:
                 shutil.copy2(path,dest)
             files.append(dest)
-        (out/'manifest.json').write_text(json.dumps(manifest(name=='firefox'),ensure_ascii=False,indent=2),encoding='utf-8')
-        (out/'style.js').write_text('globalThis.SnoskaStyle='+json.dumps((src/'card.css').read_text('utf-8'))+';',encoding='utf-8')
-        (out/'config.js').write_text('globalThis.SnoskaAPI='+json.dumps(origin)+';',encoding='utf-8')
-        files.extend([out/'manifest.json',out/'style.js',out/'config.js'])
-        if not args.fast:
-            # Firefox holds an installed ZIP open on Windows. Do not truncate it on update.
-            version=manifest(True)['version']
-            archive=root/'dist'/('Snoska-'+name+('-'+version if name=='firefox' else '')+'.zip')
-            with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+        background=(src/'background.js').read_text('utf-8')
+        if not args.store:
+            write('dev-reload.js',(root/'scripts/dev-reload.js').read_text('utf-8'))
+            if name=='chrome':background+="\nimportScripts('dev-reload.js');\n"
+        write('background.js',background)
+        write('manifest.json',json.dumps(manifest(name=='firefox',args.store),ensure_ascii=False,indent=2))
+        write('style.js','globalThis.SnoskaStyle='+json.dumps((src/'card.css').read_text('utf-8'))+';')
+        write('config.js','globalThis.SnoskaAPI='+json.dumps(origin)+';')
+        # Last file is the readiness marker used by the local directory watcher.
+        write('snoska-build.json',json.dumps({'project':'MKritskiy/Snoska','browser':name,'version':version,
+            'channel':'store' if args.store else 'development','origin':origin}))
+        if args.fast:continue
+        archive=base/f'Snoska-{name}-{version}.zip'
+        with tempfile.TemporaryDirectory(dir=base) as tmp:
+            packed=Path(tmp)/archive.name
+            with zipfile.ZipFile(packed,'w') as z:
                 for f in sorted(files):
-                    z.write(f,f.relative_to(out).as_posix(),compress_type=zipfile.ZIP_STORED if f.suffix=='.gz' else zipfile.ZIP_DEFLATED)
-            print(name,archive.stat().st_size)
+                    info=zipfile.ZipInfo(f.relative_to(out).as_posix(),(2024,1,1,0,0,0))
+                    info.create_system=3
+                    info.external_attr=0o100644<<16
+                    z.writestr(info,f.read_bytes(),compress_type=zipfile.ZIP_STORED if f.suffix=='.gz' else zipfile.ZIP_DEFLATED,compresslevel=6)
+            os.replace(packed,archive)
+        print(archive.relative_to(root),archive.stat().st_size)
 if __name__=='__main__':main()

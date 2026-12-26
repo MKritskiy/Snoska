@@ -1,0 +1,50 @@
+name: snoska
+x-logs: &logs
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+services:
+  api:
+    image: ${SNOSKA_IMAGE:-ghcr.io/mkritskiy/snoska-api:latest}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 1g
+    stop_grace_period: 35s
+    environment:
+      SNOSKA_SIGNUP: "${SNOSKA_SIGNUP:-false}"
+      SNOSKA_TOKEN: "${SNOSKA_TOKEN:-}"
+    volumes:
+      - dictionary:/app/store
+    ports:
+      - "127.0.0.1:${SNOSKA_PORT:-8787}:8787"
+    logging: *logs
+  gateway:
+    profiles: [https]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      SNOSKA_DOMAIN: "${SNOSKA_DOMAIN:-localhost}"
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    logging: *logs
+volumes:
+  dictionary:
+  certificates:
+  caddy_config:
+
