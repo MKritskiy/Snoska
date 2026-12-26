@@ -59,6 +59,8 @@ jobs:
           trap 'docker stop "$cid" >/dev/null' EXIT
           sleep 3
           docker exec -i "$cid" node < tests/container.cjs
+      - name: Exercise automatic and manual rollback on a disposable Compose project
+        run: bash tests/deploy.sh
 
   image:
     needs: verify

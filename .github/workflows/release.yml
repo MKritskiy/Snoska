@@ -1,0 +1,130 @@
+name: Release browser extensions
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extensions-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SNOSKA_API_URL: ${{ vars.SNOSKA_API_URL }}
+
+jobs:
+  store-preview:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare the first submission without publishing
+        run: |
+          python scripts/build.py --store
+          npx --yes web-ext@10.10.0 lint --source-dir dist/store/firefox
+          git archive --format=zip -o dist/store/source.zip HEAD
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snoska-store-packages
+          path: dist/store/*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.repository == 'MKritskiy/Snoska' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a versioned commit on main
+        run: |
+          [[ "$GITHUB_REF_NAME" == "v$(cat VERSION)" ]]
+          git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Verify and package both unpacked builds
+        run: |
+          node --test tests/*.test.cjs
+          python -m unittest discover -s tests -p 'test_*.py'
+          python scripts/build.py
+          for package in dist/Snoska-*.zip; do unzip -tq "$package"; done
+          (cd dist && sha256sum Snoska-*.zip > SHA256SUMS)
+      - name: Publish stable archives for the local updater
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Сноска для Chrome и Firefox. Распакуйте архив своего браузера в постоянную папку. Для автообновлений через Docker используйте каталог dist из исходного проекта.' > "$RUNNER_TEMP/notes.md"
+          echo >> "$RUNNER_TEMP/notes.md"
+          python -c "import json; print('Адрес синхронизации в этом выпуске –', json.load(open('dist/chrome/snoska-build.json'))['origin'])" >> "$RUNNER_TEMP/notes.md"
+          echo >> "$RUNNER_TEMP/notes.md"
+          echo '[Установка и обновления](https://github.com/MKritskiy/Snoska#установка) · [Конфиденциальность](https://github.com/MKritskiy/Snoska/blob/main/PRIVACY.md)' >> "$RUNNER_TEMP/notes.md"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release already exists. Increment VERSION to ship another package."
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Сноска $GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" dist/Snoska-*.zip dist/SHA256SUMS
+
+  stores:
+    needs: release
+    if: vars.PUBLISH_CHROME == 'true' || vars.PUBLISH_FIREFOX == 'true'
+    runs-on: ubuntu-latest
+    environment: stores
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build store packages and verify production API
+        run: |
+          python scripts/build.py --store
+          curl --fail --silent --show-error --max-time 15 "${SNOSKA_API_URL%/}/healthz" | jq -e '.ok == true and .version == 2'
+          git archive --format=zip -o "$RUNNER_TEMP/source.zip" HEAD
+      - name: Submit update to Chrome Web Store
+        if: vars.PUBLISH_CHROME == 'true'
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: python scripts/publish_chrome.py
+      - name: Submit update to Firefox Add-ons
+        if: vars.PUBLISH_FIREFOX == 'true'
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          npx --yes web-ext@10.10.0 sign --source-dir dist/store/firefox --channel listed \
+            --upload-source-code "$RUNNER_TEMP/source.zip" --approval-timeout 0
+
