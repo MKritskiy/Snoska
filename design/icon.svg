@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Сноска</title>
+  <defs>
+    <linearGradient id="cloth" x1="0" x2=".76" y1="0" y2="1">
+      <stop stop-color="#14826e"/><stop offset="1" stop-color="#064337"/>
+    </linearGradient>
+    <linearGradient id="paper">
+      <stop stop-color="#fff5df"/><stop offset=".76" stop-color="#fffbed"/><stop offset="1" stop-color="#ebdfc4"/>
+    </linearGradient>
+    <path id="tile" d="M64 2C113 2 126 7 126 64S114 126 64 126 2 121 2 64 15 2 64 2Z"/>
+    <mask id="cut"><path fill="white" d="M0 0h128v128H0z"/><circle cx="92" cy="33" r="26"/></mask>
+  </defs>
+  <use href="#tile" fill="url(#cloth)" stroke="#2f917b" stroke-width="1.5"/>
+  <g mask="url(#cut)">
+    <path fill="#79c9ad" d="M15 44q26-3 49 14 23-17 49-14v47q0 4-4 4c-20-1-30 3-43 9q-2 1-4 0c-13-6-23-10-43-9q-4 0-4-4Z"/>
+    <path d="M61 94Q45 84 24 84V31q21 0 37 11Z" fill="url(#paper)" stroke="#105746" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/>
+    <path d="M67 94Q83 84 104 84V31Q83 31 67 42Z" fill="#fff9e9" stroke="#105746" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/>
+  </g>
+  <path d="M92 16v34M77.3 24.5l29.4 17m0-17-29.4 17" stroke="#ffd172" stroke-linecap="round" stroke-width="7.5"/>
+</svg>

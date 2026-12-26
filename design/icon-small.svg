@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <title>Сноска</title>
+  <rect width="16" height="16" rx="4" fill="#085445"/>
+  <path fill="#fff9ea" d="M2 4Q5 4 7.4 5.5V13Q5.3 11.6 2 11.6Zm6.6 2.4q2.2 1.8 5.4 1v4.2q-3.3 0-5.4 1.4Z"/>
+  <path d="M11.5 1.9v4.4m-1.9-3.3 3.8 2.2m0-2.2-3.8 2.2" stroke="#ffd276" stroke-width="1.25" stroke-linecap="round"/>
+</svg>
