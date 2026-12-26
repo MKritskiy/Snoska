@@ -23,9 +23,8 @@ a{color:var(--accent);text-underline-offset:3px}
 nav a,.logo{text-decoration:none;color:var(--muted)}
 nav a{font-size:14px;padding:8px 0;border-bottom:2px solid transparent}
 nav a:hover,nav a.active{color:var(--accent);border-color:var(--accent)}
-.logo{font:bold 31px var(--serif);letter-spacing:-1.6px;color:var(--ink);display:inline-flex;align-items:center}
-.logo img{flex:none;margin-right:10px}
-.logo sup{color:var(--warm);font-size:18px;position:relative;top:-10px;left:2px}
+.logo{font:bold 31px var(--serif);letter-spacing:-1.6px;color:var(--ink)}
+.logo sup{color:var(--warm);font-size:18px;position:relative;top:-4px;left:2px}
 main{padding:42px 0 90px}
 h1,h2,p{margin:0;overflow-wrap:anywhere}
 h1{font:normal 40px/1.15 var(--serif);letter-spacing:-1.5px}

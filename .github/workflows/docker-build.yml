@@ -50,6 +50,7 @@ jobs:
           "$NODE_PATH/.bin/playwright" install --with-deps chromium
           export CHROME_BIN="$(node -p "require('playwright').chromium.executablePath()")"
           node tests/chrome.cjs
+          node tests/reload.cjs
       - name: Verify the production container without internet access
         run: |
           docker build -t snoska-check .
