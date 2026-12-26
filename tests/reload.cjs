@@ -29,6 +29,12 @@ async function run(){
     assert.equal(await w.evaluate(()=>chrome.runtime.getManifest().version),manifest.version);
     assert.ok(await w.evaluate(k=>chrome.alarms.get(k),key));
     await w.evaluate(()=>chrome.storage.local.set({beforeUpdate:42}));
+    await w.evaluate(async()=>{
+      await Account.ready;
+      const previous='http://127.0.0.1:'+(SnoskaAPI.endsWith(':8787')?'8788':'8787');
+      await Library.meta('account:'+previous,{id:'old',login:'previous',token:'old-local-session'});
+      await Library.edit({act:'mine',text:'Сирена',value:'Гудок'});
+    });
     fs.renameSync(installed,path.join(dir,'previous'));
     fs.renameSync(stage,installed);
     const reloaded=b.waitForEvent('serviceworker',{timeout:20000});
@@ -37,6 +43,10 @@ async function run(){
     assert.equal(next.url(),w.url());
     assert.equal(await next.evaluate(()=>chrome.runtime.getManifest().version),desired);
     assert.equal(await next.evaluate(async()=>(await chrome.storage.local.get('beforeUpdate')).beforeUpdate),42);
+    const status=await next.evaluate(()=>Account.status());
+    assert.equal(status.signed,false,'a session belonging to another server stays separate');
+    assert.equal(status.guestCount,1);
+    assert.equal(await next.evaluate(async()=>(await Account.db().read())[0].mine),'Гудок');
     console.log('Chrome loaded '+desired+' automatically with the same extension ID and data');
   }finally{await b.close()}
 }

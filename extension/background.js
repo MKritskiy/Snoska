@@ -156,6 +156,7 @@ async function route(m,s){
   if(!fromUI)throw new Error('Недоступная операция');
   switch(m.type){
     case 'account':return Account.status();
+    case 'signupAvailable':return Account.signupAvailable();
     case 'signin':case 'signup':{
       const data=await Account.enter(m.type,m.login,m.password,m.includeGuest);
       reset();return data;

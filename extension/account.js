@@ -50,9 +50,21 @@ globalThis.Account=(()=>{
   async function status(){
     await ready;
     const db=current;
-    if(!user)return {signed:false,guestCount:(await Library.read()).length,local:origin.startsWith('http:')};
-    return {signed:true,login:user.login,expired:!user.token,local:origin.startsWith('http:'),
+    if(!user)return {signed:false,guestCount:(await Library.read()).length,origin};
+    return {signed:true,login:user.login,expired:!user.token,origin,
       pending:await db.count(),last:await db.meta('synced')||0,problem};
+  }
+  // Only on a request to create an account. No session, credentials or dictionary data.
+  async function signupAvailable(){
+    try{
+      const response=await fetch(origin+'/healthz',{cache:'no-store',credentials:'omit',
+        referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(4500)});
+      if(response.ok){
+        const info=await response.json();
+        if(info.ok===true&&typeof info.signup==='boolean')return info.signup;
+      }
+    }catch{ /* The sign-up endpoint remains authoritative if the health check is unavailable. */ }
+    return null;
   }
   function signal(type='accountChanged'){
     if(type==='profileChanged')api.storage.local.set({profileChanged:Date.now()});
@@ -125,5 +137,5 @@ globalThis.Account=(()=>{
     }finally{locked=false}
   }
   api.alarms.onAlarm.addListener(a=>{if(a.name===alarm)sync().catch(()=>{})});
-  return {ready,db:()=>current,enter,leave,sync,status};
+  return {ready,db:()=>current,enter,leave,sync,status,signupAvailable};
 })();

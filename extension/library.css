@@ -5,7 +5,7 @@
 .account-form label.field{margin:15px 0 8px}
 .account-form input{accent-color:var(--accent)}
 .badge,.avatar{color:var(--accent);background:var(--soft)}
-.badge{font-size:12px;padding:4px 10px;border-radius:20px}
+.badge{font-size:12px;padding:4px 10px;border-radius:20px;max-width:100%;overflow-wrap:anywhere}
 .avatar{width:42px;height:42px;display:grid;place-items:center;font:23px Georgia,serif;border-radius:50%}
 .account .include{display:flex;align-items:center;font-size:14px;gap:7px;cursor:pointer;margin:18px 0}
 .notice:not(:empty){font-size:14px;line-height:1.45;margin:12px 0}

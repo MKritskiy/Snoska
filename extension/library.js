@@ -260,7 +260,8 @@ async function dataPage(){
   panel.classList.add('account');
   const status=el('div','notice');
   status.setAttribute('role','status');
-  const badge=el('span','badge',info.local?'Локальный сервер':'Сервер Сноски');
+  const badge=el('span','badge',new URL(info.origin).host);
+  badge.title='Сервер синхронизации · '+info.origin;
   const showError=e=>{status.className='notice error';status.textContent=e.message};
   async function leave(){
     const latest=await ask('account');
@@ -279,7 +280,23 @@ async function dataPage(){
     include.checked=!!create;
     const submit=el('button','primary',create?'Зарегистрироваться':'Войти');
     submit.type='submit';
-    const switchMode=btn(create?'Уже есть аккаунт':'Создать аккаунт',()=>{status.textContent='';auth(!create)},null,'flat');
+    const switchMode=btn(create?'Уже есть аккаунт':'Создать аккаунт',async()=>{
+      status.className='notice';status.textContent='';
+      if(create){auth(false);return}
+      switchMode.disabled=submit.disabled=true;
+      status.textContent='Проверяю доступность регистрации…';
+      try{
+        const available=await ask('signupAvailable');
+        if(!form.isConnected)return;
+        if(available===false){
+          status.textContent='Регистрация закрыта. Войдите в существующий аккаунт или продолжайте без входа.';
+          return;
+        }
+        status.textContent='';
+        auth(true);
+      }catch(e){showError(e)}
+      finally{switchMode.disabled=submit.disabled=false}
+    },null,'flat');
     const form=el('form','account-form',
       field('Логин',login),field('Пароль',password),
       create&&el('small','muted','Не меньше 12 символов. Сохраните пароль в менеджере паролей. Сброс по почте пока недоступен.'),

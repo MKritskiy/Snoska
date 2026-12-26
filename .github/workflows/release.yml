@@ -67,6 +67,8 @@ jobs:
           python-version: '3.13'
       - name: Verify and package both unpacked builds
         run: |
+          # A public update must never silently revert to the local development API.
+          python -c "from scripts.build import origin_for; origin_for(store=True)"
           node --test tests/*.test.cjs
           python -m unittest discover -s tests -p 'test_*.py'
           python scripts/build.py
@@ -79,6 +81,8 @@ jobs:
           echo 'Сноска для Chrome и Firefox. Распакуйте архив своего браузера в постоянную папку. Для автообновлений через Docker используйте каталог dist из исходного проекта.' > "$RUNNER_TEMP/notes.md"
           echo >> "$RUNNER_TEMP/notes.md"
           python -c "import json; print('Адрес синхронизации в этом выпуске –', json.load(open('dist/chrome/snoska-build.json'))['origin'])" >> "$RUNNER_TEMP/notes.md"
+          echo >> "$RUNNER_TEMP/notes.md"
+          echo 'При смене адреса сервера сохраните словарь через «Аккаунт → Скачать копию» и один раз обновите расширение вручную в прежней папке. Войдите в аккаунт нового сервера. Прежний сеанс автоматически не переносится.' >> "$RUNNER_TEMP/notes.md"
           echo >> "$RUNNER_TEMP/notes.md"
           echo '[Установка и обновления](https://github.com/MKritskiy/Snoska#установка) · [Конфиденциальность](https://github.com/MKritskiy/Snoska/blob/main/PRIVACY.md)' >> "$RUNNER_TEMP/notes.md"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then

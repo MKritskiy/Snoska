@@ -10,7 +10,11 @@ const {createApp}=require('../server/app.cjs');
 const built=path.resolve(__dirname,'../dist/chrome');
 const dir=fs.mkdtempSync(path.join(__dirname,'tmp-'));
 const token=randomBytes(32).toString('hex');
-let srv=createApp({token,dir});
+let srv=createApp({token,dir,allowSignup:false});
+const guestRequests=[];
+srv.on('request',req=>{
+  if(req.method!=='OPTIONS')guestRequests.push([req.method,req.url,req.headers.authorization,req.headers.cookie]);
+});
 const ext=path.join(dir,'extension');
 const fixture=http.createServer((req,res)=>{
   res.setHeader('content-type','text/html;charset=utf-8');
@@ -96,7 +100,20 @@ async function run(){
     await p.locator('input[type=file]').setInputFiles(await download.path());
     await p.waitForTimeout(350);
     assert.equal((await read()).length,3);
-    await click('Создать аккаунт');await shot('signup');
+    assert.equal(await p.locator('.account .badge').textContent(),'127.0.0.1:'+srv.address().port);
+    assert.deepEqual(guestRequests,[],'no server requests on lookup, export or opening the account tab');
+    await click('Создать аккаунт');
+    await p.getByText('Регистрация закрыта.',{exact:false}).waitFor();
+    assert.deepEqual(guestRequests,[['GET','/healthz',undefined,undefined]]);
+    assert.equal(await p.locator('form.account-form button[type=submit]').innerText(),'Войти');
+    assert.ok(await p.locator('form.account-form button[type=submit]').isEnabled());
+    const initialPort=srv.address().port;
+    await new Promise(resolve=>srv.close(resolve));
+    srv=createApp({token,dir}).listen(initialPort,'127.0.0.1');await once(srv,'listening');
+    await click('Создать аккаунт');
+    await p.getByText('Новый аккаунт',{exact:true}).waitFor();
+    console.log('Anonymous registration check handles closed and reopened sign-up');
+    await shot('signup');
     const login='reader';
     const fill=async p=>{
       await p.locator('input[name=username]').fill(login);
